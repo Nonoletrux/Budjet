@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aqua · Mes finances</title>
+<style>
+/* ============ Thème bleu « liquid glass » ============ */
+:root{
+  --bg1:#030a24;--bg2:#06215c;--text:#eaf2ff;--muted:#9db6e0;
+  --accent:#4da3ff;--accent2:#7cf0ff;--ok:#3ddc97;--warn:#ffb547;--danger:#ff5c7a;
+  --glass:rgba(255,255,255,.07);--glass-b:rgba(255,255,255,.22);
+  --ease:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#0a3a8a);background-attachment:fixed;overflow-x:hidden;line-height:1.5}
+
+/* --- Fond liquide : blobs « gooey » qui dérivent --- */
+.liquid{position:fixed;inset:0;z-index:-1;filter:url(#goo);pointer-events:none}
+.blob{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#5db8ff,#1b5cff 70%);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+.b1{width:42vmax;height:42vmax;left:-10vmax;top:-8vmax}
+.b2{width:34vmax;height:34vmax;right:-8vmax;top:20vh;background:radial-gradient(circle at 30% 30%,#7cf0ff,#1186ff 70%);animation-duration:27s}
+.b3{width:30vmax;height:30vmax;left:25vw;bottom:-14vmax;animation-duration:31s;animation-delay:-8s}
+.b4{width:14vmax;height:14vmax;left:55vw;top:8vh;animation-duration:17s;background:radial-gradient(circle at 30% 30%,#a5d8ff,#3b7bff 70%)}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}33%{transform:translate(9vw,7vh) scale(1.15)}66%{transform:translate(-6vw,14vh) scale(.9)}100%{transform:translate(8vw,-6vh) scale(1.1)}}
+
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 110px}
+
+/* --- Verre liquide (cartes) --- */
+.glass{position:relative;background:var(--glass);border:1px solid var(--glass-b);border-radius:24px;
+  backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -12px 30px rgba(77,163,255,.08),0 12px 40px rgba(0,10,60,.35);
+  overflow:hidden;transition:transform .45s var(--ease),box-shadow .3s}
+/* reflet spéculaire qui suit le curseur */
+.glass::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,-30%),rgba(255,255,255,.22),transparent 60%);opacity:.9;transition:opacity .3s}
+/* liseré lumineux en haut */
+.glass::after{content:"";position:absolute;left:12%;right:12%;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),transparent);pointer-events:none}
+.lift:hover{transform:translateY(-4px) scale(1.012)}
+
+/* --- Entrées animées --- */
+.in{opacity:0;transform:translateY(24px) scale(.97);animation:rise .7s var(--ease) forwards;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+
+/* --- Entête --- */
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.4rem;letter-spacing:-.02em}
+.drop{width:34px;height:34px;border-radius:50% 50% 50% 8%;transform:rotate(-45deg);background:linear-gradient(135deg,var(--accent2),#1b5cff);box-shadow:0 0 22px rgba(77,163,255,.7),inset 2px 2px 6px rgba(255,255,255,.6);animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(-45deg) translateY(-4px) scale(1.06)}}
+.tools{display:flex;gap:8px}
+h1{margin:0 0 4px;font-size:1.7rem}h2{font-size:1.05rem;margin:0 0 14px}
+.sub{color:var(--muted);margin:0 0 18px}
+
+/* --- Navigation flottante en bas (pilule de verre avec indicateur liquide) --- */
+nav{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;display:flex;padding:6px;border-radius:99px;gap:2px;width:min(440px,calc(100% - 24px))}
+nav a{position:relative;z-index:1;flex:1;text-align:center;padding:11px 6px;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem;border-radius:99px;transition:color .3s}
+nav a.on{color:#fff}
+.pill{position:absolute;z-index:0;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/3);border-radius:99px;
+  background:linear-gradient(135deg,rgba(124,240,255,.55),rgba(27,92,255,.75));box-shadow:0 0 24px rgba(77,163,255,.7),inset 0 1px 2px rgba(255,255,255,.7);
+  transition:transform .6s var(--ease)}
+
+/* --- Boutons --- */
+button,.btn{font:inherit;cursor:pointer;color:var(--text);border-radius:14px;border:1px solid var(--glass-b);background:rgba(255,255,255,.09);padding:9px 15px;position:relative;overflow:hidden;
+  transition:transform .3s var(--ease),background .2s,box-shadow .2s;backdrop-filter:blur(8px)}
+button:hover{background:rgba(255,255,255,.17);transform:translateY(-2px)}
+button:active{transform:scale(.94)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.primary{background:linear-gradient(135deg,#3b9bff,#1b5cff);border-color:rgba(255,255,255,.35);font-weight:700;box-shadow:0 6px 22px rgba(27,92,255,.5),inset 0 1px 1px rgba(255,255,255,.5)}
+.primary:hover{background:linear-gradient(135deg,#5db0ff,#2f6dff);box-shadow:0 8px 28px rgba(60,140,255,.7)}
+.ghost{font-size:.8rem;padding:6px 11px;color:var(--muted)}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+
+/* --- Formulaires --- */
+form,.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted)}
+input,select{font:inherit;color:var(--text);padding:10px 12px;border-radius:12px;width:100%;border:1px solid rgba(255,255,255,.18);background:rgba(2,12,45,.45);transition:border .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(124,240,255,.2)}
+select option{background:#06215c;color:#fff}
+::-webkit-calendar-picker-indicator{filter:invert(1)}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:.9rem;padding-bottom:10px}
+.check input{width:auto;accent-color:var(--accent)}
+.seg{display:flex;gap:0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.18)}
+.seg button{flex:1;border:0;border-radius:0;backdrop-filter:none}
+.seg button.on{background:linear-gradient(135deg,#3b9bff,#1b5cff);font-weight:700}
+
+.pad{padding:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.stat{padding:18px}.stat small{color:var(--muted);font-size:.82rem}
+.stat b{display:block;font-size:1.8rem;margin-top:4px;font-variant-numeric:tabular-nums}
+.hero{padding:28px;margin-bottom:16px;text-align:center}
+.hero small{color:var(--muted)}
+.hero .big{font-size:clamp(2.4rem,9vw,4rem);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(77,163,255,.5))}
+.neg{color:var(--danger)} .pos{color:var(--ok)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+
+/* Barres de progression « liquides » */
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#1b5cff,var(--accent2));box-shadow:0 0 14px rgba(124,240,255,.7);transition:width 1.2s var(--ease);position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.6s infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+.bar i.warn{background:linear-gradient(90deg,#ff9a3d,var(--warn))}
+.bar i.bad{background:linear-gradient(90deg,#ff3d6b,var(--danger))}
+.note{color:var(--muted);font-size:.85rem;margin-top:8px}
+
+/* Donut */
+.donutwrap{display:flex;gap:22px;align-items:center;flex-wrap:wrap;justify-content:center}
+.donut{width:170px;height:170px;border-radius:50%;position:relative;transition:background .6s;box-shadow:0 0 30px rgba(77,163,255,.35);animation:spin .9s var(--ease)}
+@keyframes spin{from{transform:rotate(-120deg) scale(.6);opacity:0}}
+.donut::after{content:"";position:absolute;inset:30px;border-radius:50%;background:rgba(5,20,70,.85);box-shadow:inset 0 2px 10px rgba(0,0,0,.4)}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.legend span i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+/* Histogramme 6 mois */
+.bars{display:flex;gap:10px;align-items:flex-end;height:130px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:.72rem;color:var(--muted);gap:4px}
+.bars em{display:block;width:100%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--accent2),#1b5cff);min-height:3px;transition:height 1s var(--ease);box-shadow:0 0 12px rgba(77,163,255,.5)}
+
+/* Listes */
+.list{display:flex;flex-direction:column;gap:8px}
+.tx{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);animation:rise .5s var(--ease) both}
+.tx .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(77,163,255,.2);font-size:1.1rem}
+.tx .l{flex:1;min-width:0}.tx .l b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx .l small{color:var(--muted)}
+.tx .amt{font-weight:700;font-variant-numeric:tabular-nums}
+.x{padding:4px 9px;font-size:.8rem;color:var(--muted)}.x:hover{color:var(--danger)}
+.empty{text-align:center;color:var(--muted);padding:34px 10px;border:2px dashed rgba(255,255,255,.18);border-radius:18px}
+
+/* Abonnements */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border-radius:99px;padding:6px 14px;font-size:.85rem}
+.chip.on{background:linear-gradient(135deg,#3b9bff,#1b5cff);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.item{padding:16px;display:flex;flex-direction:column;gap:10px;border-left:4px solid rgba(255,255,255,.25)}
+.item.trial{border-left-color:var(--accent2)}.item.urgent{border-left-color:var(--warn)}
+.item.critical{border-left-color:var(--danger);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 0 0 1px rgba(255,92,122,.4),0 0 34px rgba(255,92,122,.35);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 0 0 1px rgba(255,92,122,.8),0 0 46px rgba(255,92,122,.55)}}
+.item.cancelled{opacity:.5}
+.top{display:flex;justify-content:space-between;gap:8px}.name{font-weight:700;font-size:1.05rem;word-break:break-word}
+.price{font-weight:700;white-space:nowrap}.price small{color:var(--muted);font-weight:400}
+.meta{color:var(--muted);font-size:.85rem;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:600;background:rgba(124,240,255,.2);color:var(--accent2)}
+.badge.danger{background:rgba(255,92,122,.25);color:#ff98ad}.badge.gray{background:rgba(255,255,255,.12);color:var(--muted)}
+.count{font-weight:700}.count.warn{color:var(--warn)}.count.danger{color:#ff98ad}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.actions button{font-size:.8rem;padding:6px 10px}
+.del:hover{border-color:var(--danger);color:#ff98ad}
+
+/* Vues */
+.view{display:none}.view.on{display:block}
+@media(max-width:720px){.stats,.two{grid-template-columns:1fr}.stat b{font-size:1.5rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.in{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<!-- Filtre SVG « goo » : fusionne les blobs comme du liquide -->
+<svg width="0" height="0" style="position:absolute"><defs>
+  <filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="28"/>
+    <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/></filter></defs></svg>
+<div class="liquid"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+
+<div class="wrap">
+  <header class="in">
+    <div class="logo"><span class="drop"></span>Aqua</div>
+    <div class="tools">
+      <button class="ghost" id="exportBtn">⬇ Exporter JSON</button>
+      <button class="ghost" id="importBtn">⬆ Importer JSON</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <!-- ================= VUE : COMPTE ================= -->
+  <main class="view" id="v-compte">
+    <h1 class="in">Mon compte</h1><p class="sub in" style="--i:1">Gardez le cap sur votre argent.</p>
+    <section class="glass hero in lift" style="--i:2">
+      <small>Solde actuel de mon compte</small>
+      <div class="big" id="balance">0,00 €</div>
+      <div class="note" id="afterSubs"></div>
+    </section>
+    <div class="stats">
+      <div class="glass stat in lift" style="--i:3"><small>Revenus du mois</small><b class="pos" id="mIn">0 €</b></div>
+      <div class="glass stat in lift" style="--i:4"><small>Dépenses du mois</small><b class="neg" id="mOut">0 €</b></div>
+      <div class="glass stat in lift" style="--i:5"><small>Taux d'épargne du mois</small><b id="mRate">0 %</b></div>
+    </div>
+    <div class="two">
+      <section class="glass pad in lift" style="--i:6">
+        <h2>🎯 Budget mensuel</h2>
+        <div class="bar"><i id="budBar"></i></div>
+        <div class="note" id="budTxt">Définissez un budget ci-dessous.</div>
+      </section>
+      <section class="glass pad in lift" style="--i:7">
+        <h2>🏝 Objectif d'épargne</h2>
+        <div class="bar"><i id="goalBar"></i></div>
+        <div class="note" id="goalTxt">Définissez un objectif ci-dessous.</div>
+      </section>
+    </div>
+    <section class="glass pad in" style="--i:8">
+      <h2>Réglages</h2>
+      <div class="row">
+        <label>Solde de départ (€)<input type="number" step="0.01" id="setInit" placeholder="0"></label>
+        <label>Budget dépenses / mois (€)<input type="number" min="0" step="1" id="setBudget" placeholder="1500"></label>
+        <label>Objectif d'épargne (€)<input type="number" min="0" step="1" id="setGoal" placeholder="5000"></label>
+      </div>
+      <p class="note">Le solde = solde de départ + revenus − dépenses enregistrés. Saisissez-le tel qu'il est sur votre compte avant votre première opération.</p>
+    </section>
+  </main>
+
+  <!-- ================= VUE : DÉPENSES ================= -->
+  <main class="view" id="v-depenses">
+    <h1 class="in">Dépenses &amp; revenus</h1><p class="sub in" style="--i:1">Notez chaque mouvement pour voir où part votre argent.</p>
+    <section class="glass pad in" style="--i:2;margin-bottom:16px">
+      <h2>Nouvelle opération</h2>
+      <form id="txForm">
+        <label>Type<div class="seg" id="txType"><button type="button" class="on" data-t="out">Dépense</button><button type="button" data-t="in">Revenu</button></div></label>
+        <label>Libellé<input id="tLabel" required maxlength="60" placeholder="Courses, loyer, salaire…"></label>
+        <label>Montant (€)<input id="tAmt" type="number" min="0.01" step="0.01" required placeholder="25,00"></label>
+        <label>Catégorie<select id="tCat"></select></label>
+        <label>Date<input id="tDate" type="date" required></label>
+        <button class="primary" type="submit">Ajouter</button>
+      </form>
+    </section>
+    <div class="row in" style="--i:3;margin-bottom:16px;grid-template-columns:minmax(180px,260px)">
+      <label>Mois affiché<input type="month" id="monthSel"></label>
+    </div>
+    <div class="two">
+      <section class="glass pad in lift" style="--i:4"><h2>Répartition des dépenses</h2><div id="donut"></div></section>
+      <section class="glass pad in lift" style="--i:5"><h2>Dépenses des 6 derniers mois</h2><div class="bars" id="bars"></div></section>
+    </div>
+    <section class="glass pad in" style="--i:6"><h2 id="txTitle">Opérations</h2><div class="list" id="txList"></div></section>
+  </main>
+
+  <!-- ================= VUE : ABONNEMENTS ================= -->
+  <main class="view" id="v-abonnements">
+    <h1 class="in">Mes abonnements</h1><p class="sub in" style="--i:1">Suivez vos prélèvements et vos essais gratuits.</p>
+    <section class="stats">
+      <div class="glass stat in lift" style="--i:2"><small>Coût total mensuel</small><b id="sMonth">0 €</b></div>
+      <div class="glass stat in lift" style="--i:3"><small>Coût annuel estimé</small><b id="sYear">0 €</b></div>
+      <div class="glass stat in lift" style="--i:4"><small>Essais gratuits en cours</small><b id="sTrials">0</b></div>
+    </section>
+    <section class="glass pad in" style="--i:5;margin-bottom:16px">
+      <h2>Ajouter un abonnement</h2>
+      <form id="form">
+        <label>Service<input id="fName" required maxlength="60" placeholder="Netflix, Spotify…"></label>
+        <label>Prix (€)<input id="fPrice" type="number" min="0" step="0.01" required placeholder="9,99"></label>
+        <label>Fréquence<select id="fFreq"><option value="monthly">Mensuel</option><option value="yearly">Annuel</option></select></label>
+        <label>Catégorie<select id="fCat"><option>Streaming</option><option>Musique</option><option>Logiciel</option><option>Sport</option><option>Autre</option></select></label>
+        <label><span id="fDateLabel">Prochain prélèvement</span><input id="fDate" type="date" required></label>
+        <label class="check"><input id="fTrial" type="checkbox"> C'est un essai gratuit</label>
+        <button class="primary" type="submit">Ajouter</button>
+      </form>
+    </section>
+    <div class="filters" id="filters"></div>
+    <section class="grid" id="list" aria-live="polite"></section>
+  </main>
+</div>
+
+<!-- Navigation flottante en verre -->
+<nav class="glass" id="nav">
+  <span class="pill" id="pill"></span>
+  <a href="#compte" data-v="compte">🏦 Compte</a>
+  <a href="#depenses" data-v="depenses">💸 Dépenses</a>
+  <a href="#abonnements" data-v="abonnements">🔁 Abonnements</a>
+</nav>
+
+<script>
+/* =====================================================
+   1. DONNÉES (localStorage) & UTILITAIRES
+   ===================================================== */
+const KEY = 'aqua.v2';
+const SUB_CATS = ['Streaming','Musique','Logiciel','Sport','Autre'];
+const TX_CATS = {Alimentation:'🛒',Logement:'🏠',Transport:'🚗',Loisirs:'🎮',Santé:'💊',Shopping:'🛍',Autre:'📦'};
+const COLORS = ['#7cf0ff','#4da3ff','#2f6dff','#a78bfa','#3ddc97','#ffb547','#ff7aa8'];
+const IN_CAT = 'Revenu';
+
+let db = load();
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if(d && Array.isArray(d.subs)) return d;
+  }catch(e){}
+  // migration de l'ancienne version (abonnements seuls)
+  let old = []; try{ old = JSON.parse(localStorage.getItem('abonnements.v1'))||[]; }catch(e){}
+  return {subs:Array.isArray(old)?old:[], tx:[], init:0, budget:0, goal:0};
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const $ = id => document.getElementById(id);
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const eur = (n,d=2) => n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:d,maximumFractionDigits:d});
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* Dates en heure locale pour éviter les décalages de fuseau */
+const parseDate = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const fmtISO = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today = () => { const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
+const daysLeft = s => Math.round((parseDate(s)-today())/864e5);
+const fmtDate = s => parseDate(s).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const monthKey = d => fmtISO(d).slice(0,7);
+function addPeriod(d,freq){
+  const day=d.getDate(), r=new Date(d.getFullYear(),d.getMonth(),1);
+  if(freq==='yearly') r.setFullYear(r.getFullYear()+1); else r.setMonth(r.getMonth()+1);
+  r.setDate(Math.min(day,new Date(r.getFullYear(),r.getMonth()+1,0).getDate())); return r;
+}
+/* Fait avancer les prélèvements payants dont la date est dépassée */
+function rollDates(){
+  let ch=false;
+  db.subs.forEach(s=>{
+    if(s.status==='active'&&!s.trial){
+      let d=parseDate(s.date),g=0;
+      while(d<today()&&g++<600){d=addPeriod(d,s.freq);ch=true;}
+      s.date=fmtISO(d);
+    }
+  });
+  if(ch) save();
+}
+
+/* Animation de comptage des chiffres */
+function countTo(el,to,fmt){
+  const from = parseFloat(el.dataset.v||0); el.dataset.v = to;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){ el.textContent=fmt(to); return; }
+  const t0=performance.now(), dur=900;
+  (function f(t){
+    const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,4);
+    el.textContent=fmt(from+(to-from)*e);
+    if(p<1) requestAnimationFrame(f);
+  })(t0);
+}
+
+/* =====================================================
+   2. NAVIGATION (hash) + indicateur liquide
+   ===================================================== */
+const VIEWS=['compte','depenses','abonnements'];
+function route(){
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'compte';
+  VIEWS.forEach((n,i)=>{
+    $('v-'+n).classList.toggle('on',n===v);
+    document.querySelector(`nav [data-v=${n}]`).classList.toggle('on',n===v);
+    if(n===v) $('pill').style.transform=`translateX(${i*100}%)`;
+  });
+  // relance les animations d'entrée de la vue
+  const el=$('v-'+v); el.querySelectorAll('.in').forEach(x=>{x.style.animation='none';x.offsetWidth;x.style.animation='';});
+  window.scrollTo({top:0,behavior:'smooth'});
+  renderAll();
+}
+addEventListener('hashchange',route);
+
+/* =====================================================
+   3. COMPTE
+   ===================================================== */
+const sum = a => a.reduce((t,x)=>t+x.amount,0);
+const monthTx = (m,type) => db.tx.filter(t=>t.type===type && t.date.slice(0,7)===m);
+const monthlyCost = s => s.freq==='yearly'?s.price/12:s.price;
+
+function renderCompte(){
+  const m = monthKey(new Date());
+  const bal = db.init + sum(db.tx.filter(t=>t.type==='in')) - sum(db.tx.filter(t=>t.type==='out'));
+  const el=$('balance'); countTo(el,bal,v=>eur(v)); el.classList.toggle('neg',bal<0);
+  // prélèvements d'abonnements encore attendus ce mois-ci
+  const end = new Date(new Date().getFullYear(),new Date().getMonth()+1,0);
+  const due = db.subs.filter(s=>s.status==='active'&&!s.trial&&parseDate(s.date)<=end).reduce((t,s)=>t+s.price,0);
+  $('afterSubs').textContent = due>0 ? `Abonnements à prélever d'ici la fin du mois : ${eur(due)} → solde prévisionnel ${eur(bal-due)}` : 'Aucun prélèvement d\'abonnement attendu ce mois-ci.';
+  const inc=sum(monthTx(m,'in')), out=sum(monthTx(m,'out'));
+  countTo($('mIn'),inc,v=>eur(v,0)); countTo($('mOut'),out,v=>eur(v,0));
+  countTo($('mRate'),inc>0?Math.round((inc-out)/inc*100):0,v=>Math.round(v)+' %');
+  // budget
+  const bar=$('budBar');
+  if(db.budget>0){
+    const r=out/db.budget, left=db.budget-out, days=end.getDate()-new Date().getDate()+1;
+    bar.style.width=Math.min(100,r*100)+'%'; bar.className=r>=1?'bad':r>=.8?'warn':'';
+    $('budTxt').textContent = left>=0 ? `${eur(out,0)} dépensés sur ${eur(db.budget,0)} — il reste ${eur(left,0)}, soit environ ${eur(left/days)} par jour.` : `Budget dépassé de ${eur(-left,0)} ce mois-ci ⚠️`;
+  } else { bar.style.width='0'; $('budTxt').textContent='Définissez un budget ci-dessous.'; }
+  // objectif d'épargne
+  if(db.goal>0){
+    const r=Math.max(0,bal)/db.goal;
+    $('goalBar').style.width=Math.min(100,r*100)+'%';
+    $('goalTxt').textContent = r>=1 ? 'Objectif atteint, bravo ! 🎉' : `${Math.round(r*100)} % atteint — encore ${eur(db.goal-Math.max(0,bal),0)} à mettre de côté.`;
+  } else { $('goalBar').style.width='0'; $('goalTxt').textContent='Définissez un objectif ci-dessous.'; }
+}
+[['setInit','init'],['setBudget','budget'],['setGoal','goal']].forEach(([id,k])=>{
+  $(id).addEventListener('change',e=>{ db[k]=parseFloat(e.target.value)||0; save(); renderCompte(); });
+});
+function fillSettings(){ $('setInit').value=db.init||''; $('setBudget').value=db.budget||''; $('setGoal').value=db.goal||''; }
+
+/* =====================================================
+   4. DÉPENSES
+   ===================================================== */
+let txType='out';
+function fillTxCats(){
+  const cats = txType==='out' ? Object.keys(TX_CATS) : [IN_CAT];
+  $('tCat').innerHTML = cats.map(c=>`<option>${c}</option>`).join('');
+}
+$('txType').addEventListener('click',e=>{
+  const b=e.target.closest('[data-t]'); if(!b) return;
+  txType=b.dataset.t;
+  [...$('txType').children].forEach(x=>x.classList.toggle('on',x===b)); fillTxCats();
+});
+$('txForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const amount=parseFloat($('tAmt').value);
+  if(!(amount>0)||!$('tLabel').value.trim()||!$('tDate').value) return;
+  db.tx.push({id:uid(),type:txType,label:$('tLabel').value.trim(),amount,cat:$('tCat').value,date:$('tDate').value});
+  save(); $('tLabel').value=''; $('tAmt').value=''; renderDepenses();
+});
+
+function renderDepenses(){
+  const m = $('monthSel').value || monthKey(new Date());
+  const list = db.tx.filter(t=>t.date.slice(0,7)===m).sort((a,b)=>b.date.localeCompare(a.date));
+  const outs = list.filter(t=>t.type==='out'), total=sum(outs);
+  // donut par catégorie (conic-gradient)
+  const by={}; outs.forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amount);
+  const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  if(!ent.length){ $('donut').innerHTML='<div class="empty">Aucune dépense ce mois-ci.</div>'; }
+  else{
+    let acc=0; const stops=ent.map(([c,v],i)=>{const s=acc/total*100; acc+=v; return `${COLORS[i%COLORS.length]} ${s}% ${acc/total*100}%`;});
+    $('donut').innerHTML=`<div class="donutwrap"><div class="donut" style="background:conic-gradient(${stops.join(',')})"></div>
+      <div class="legend">${ent.map(([c,v],i)=>`<span><i style="background:${COLORS[i%COLORS.length]}"></i>${TX_CATS[c]||''} ${esc(c)} — <b>${eur(v,0)}</b> (${Math.round(v/total*100)} %)</span>`).join('')}</div></div>`;
+  }
+  // histogramme des 6 derniers mois
+  const now=new Date(), mons=[];
+  for(let i=5;i>=0;i--){ const d=new Date(now.getFullYear(),now.getMonth()-i,1); mons.push(d); }
+  const vals=mons.map(d=>sum(monthTx(monthKey(d),'out'))), max=Math.max(...vals,1);
+  $('bars').innerHTML=mons.map((d,i)=>`<div><span>${eur(vals[i],0)}</span><em style="height:0" data-h="${vals[i]/max*78}"></em><span>${d.toLocaleDateString('fr-FR',{month:'short'})}</span></div>`).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('bars').querySelectorAll('em').forEach(e=>e.style.height=e.dataset.h+'%')));
+  // liste
+  $('txTitle').textContent=`Opérations — ${parseDate(m+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}`;
+  $('txList').innerHTML = list.length ? list.map((t,i)=>`<div class="tx" style="animation-delay:${Math.min(i,12)*40}ms">
+      <div class="ico">${t.type==='in'?'💰':(TX_CATS[t.cat]||'📦')}</div>
+      <div class="l"><b>${esc(t.label)}</b><small>${esc(t.cat)} · ${parseDate(t.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</small></div>
+      <div class="amt ${t.type==='in'?'pos':''}">${t.type==='in'?'+':'−'}${eur(t.amount)}</div>
+      <button class="x" data-del="${t.id}" aria-label="Supprimer">✕</button></div>`).join('')
+    : '<div class="empty">Aucune opération ce mois-ci.</div>';
+}
+$('monthSel').addEventListener('change',renderDepenses);
+$('txList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]'); if(!b) return;
+  db.tx=db.tx.filter(t=>t.id!==b.dataset.del); save(); renderDepenses();
+});
+
+/* =====================================================
+   5. ABONNEMENTS (essais gratuits, tri, .ics)
+   ===================================================== */
+let filter='Tous';
+function renderSubs(){
+  const paid=db.subs.filter(s=>s.status==='active'&&!s.trial);
+  const m=paid.reduce((t,s)=>t+monthlyCost(s),0);
+  countTo($('sMonth'),m,v=>eur(v)); countTo($('sYear'),m*12,v=>eur(v));
+  countTo($('sTrials'),db.subs.filter(s=>s.status==='active'&&s.trial).length,v=>Math.round(v));
+  $('filters').innerHTML=['Tous','Essais',...SUB_CATS].map(f=>`<button class="chip ${f===filter?'on':''}" data-f="${f}">${f==='Essais'?'🎁 Essais gratuits':f}</button>`).join('');
+  const rank=s=>s.status!=='active'?2:(s.trial?0:1);
+  const list=db.subs.filter(s=>filter==='Tous'||(filter==='Essais'?s.trial:s.cat===filter))
+    .sort((a,b)=>rank(a)-rank(b)||parseDate(a.date)-parseDate(b.date));
+  $('list').innerHTML=list.length?list.map(subCard).join(''):'<div class="empty" style="grid-column:1/-1">Aucun abonnement à afficher.</div>';
+}
+function subCard(s,i){
+  const n=daysLeft(s.date); let cls='',badge='',count='';
+  if(s.status==='cancelled'){cls='cancelled';badge='<span class="badge gray">Résilié</span>';}
+  else if(s.trial){
+    const txt=n<0?`Essai expiré depuis ${-n} jour${-n>1?'s':''}`:n===0?"Expire aujourd'hui !":`Se termine dans ${n} jour${n>1?'s':''}`;
+    badge=`<span class="badge ${n<3?'danger':''}">🎁 Essai gratuit</span>`;
+    if(n<3){cls='critical';count=`<div class="count danger">⚠️ ${txt}</div>`;}
+    else if(n<=7){cls='urgent trial';count=`<div class="count warn">⏳ ${txt}</div>`;}
+    else{cls='trial';count=`<div class="count">⏳ ${txt}</div>`;}
+  } else count=`<div class="meta">${n===0?"Prélèvement aujourd'hui":`Prochain prélèvement dans ${n} jour${n>1?'s':''}`}</div>`;
+  const act=s.status==='active'?`<button class="primary" data-a="ics" data-id="${s.id}">📅 Rappel Calendrier</button>
+    ${s.trial?`<button data-a="convert" data-id="${s.id}">💳 Passer en payant</button><button data-a="cancel" data-id="${s.id}">✋ Résilié</button>`:''}`
+    :`<button data-a="reactivate" data-id="${s.id}">↩ Réactiver</button>`;
+  return `<article class="glass item lift ${cls}">
+    <div class="top"><div class="name">${esc(s.name)}</div><div class="price">${eur(s.price)} <small>/ ${s.freq==='yearly'?'an':'mois'}</small></div></div>
+    <div class="meta">${badge}<span class="badge gray">${esc(s.cat)}</span></div>
+    <div class="meta">${s.trial?"Fin de l'essai":'Prochain prélèvement'} : ${fmtDate(s.date)}</div>${count}
+    <div class="actions">${act}<button class="del" data-a="del" data-id="${s.id}">🗑 Supprimer</button></div></article>`;
+}
+$('fTrial').addEventListener('change',e=>$('fDateLabel').textContent=e.target.checked?"Date de fin d'essai":'Prochain prélèvement');
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const price=parseFloat($('fPrice').value);
+  if(isNaN(price)||price<0||!$('fName').value.trim()||!$('fDate').value) return;
+  db.subs.push({id:uid(),name:$('fName').value.trim(),price,freq:$('fFreq').value,cat:$('fCat').value,date:$('fDate').value,trial:$('fTrial').checked,status:'active'});
+  save(); e.target.reset(); $('fDateLabel').textContent='Prochain prélèvement'; renderSubs();
+});
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]'); if(b){filter=b.dataset.f;renderSubs();}});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return;
+  const s=db.subs.find(x=>x.id===b.dataset.id); if(!s) return;
+  switch(b.dataset.a){
+    case 'ics': downloadICS(s); return;
+    case 'del': if(!confirm(`Supprimer « ${s.name} » ?`)) return; db.subs=db.subs.filter(x=>x!==s); break;
+    case 'cancel': s.status='cancelled'; break;
+    case 'reactivate': s.status='active'; break;
+    case 'convert': s.trial=false; if(parseDate(s.date)<today()) s.date=fmtISO(today()); break;
+  }
+  save(); renderSubs();
+});
+
+/* Export .ics : événement 2 jours avant, avec alarme à 9h */
+const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+function icsFold(l){const o=[];while(l.length>73){o.push(l.slice(0,73));l=' '+l.slice(73);}o.push(l);return o.join('\r\n');}
+function downloadICS(s){
+  const ev=parseDate(s.date); ev.setDate(ev.getDate()-2);
+  const nx=new Date(ev); nx.setDate(nx.getDate()+1);
+  const ymd=d=>fmtISO(d).replace(/-/g,'');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const title=`${s.trial?"Résilier l'essai":'Prélèvement'} : ${s.name}`;
+  const desc=`${s.name} (${eur(s.price)}/${s.freq==='yearly'?'an':'mois'}) : ${s.trial?"fin de l'essai gratuit":'prochain prélèvement'} le ${fmtDate(s.date)}.${s.trial?" Pensez à résilier avant cette date pour éviter d'être débité.":''}`;
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Aqua//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+    `UID:${s.id}-${ymd(ev)}@aqua`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(ev)}`,`DTEND;VALUE=DATE:${ymd(nx)}`,
+    icsFold('SUMMARY:'+icsEsc(title)),icsFold('DESCRIPTION:'+icsEsc(desc)),
+    'BEGIN:VALARM','ACTION:DISPLAY',icsFold('DESCRIPTION:'+icsEsc(title)),'TRIGGER:PT9H','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  download(new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}),`rappel-${s.name.replace(/[^\w-]+/g,'_')}.ics`);
+}
+function download(blob,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* =====================================================
+   6. SAUVEGARDE JSON
+   ===================================================== */
+$('exportBtn').onclick=()=>download(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),`aqua-${fmtISO(new Date())}.json`);
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      let d=JSON.parse(r.result);
+      if(Array.isArray(d)) d={subs:d};                  // ancien format : abonnements seuls
+      if(!d||typeof d!=='object') throw 0;
+      const dateOk=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
+      const subs=(d.subs||[]).filter(s=>s&&typeof s.name==='string'&&typeof s.price==='number'&&dateOk(s.date))
+        .map(s=>({id:s.id||uid(),name:s.name,price:s.price,freq:s.freq==='yearly'?'yearly':'monthly',cat:SUB_CATS.includes(s.cat)?s.cat:'Autre',date:s.date,trial:!!s.trial,status:s.status==='cancelled'?'cancelled':'active'}));
+      const tx=(d.tx||[]).filter(t=>t&&typeof t.amount==='number'&&t.amount>0&&dateOk(t.date))
+        .map(t=>({id:t.id||uid(),type:t.type==='in'?'in':'out',label:String(t.label||'Opération'),amount:t.amount,cat:String(t.cat||'Autre'),date:t.date}));
+      if(!confirm(`Importer ${subs.length} abonnement(s) et ${tx.length} opération(s) ? Les données actuelles seront remplacées.`)) return;
+      db={subs,tx,init:+d.init||0,budget:+d.budget||0,goal:+d.goal||0};
+      rollDates(); save(); fillSettings(); renderAll();
+    }catch(err){alert('Fichier invalide : sauvegarde JSON non reconnue.');}
+    e.target.value='';
+  };
+  r.readAsText(f);
+};
+
+/* =====================================================
+   7. EFFETS « LIQUID GLASS » (reflet + ondulation)
+   ===================================================== */
+document.addEventListener('pointermove',e=>{
+  const g=e.target.closest&&e.target.closest('.glass'); if(!g) return;
+  const r=g.getBoundingClientRect();
+  g.style.setProperty('--mx',(e.clientX-r.left)+'px'); g.style.setProperty('--my',(e.clientY-r.top)+'px');
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const r=b.getBoundingClientRect(), s=Math.max(r.width,r.height), sp=document.createElement('span');
+  sp.className='ripple'; sp.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;
+  b.appendChild(sp); setTimeout(()=>sp.remove(),650);
+});
+
+/* =====================================================
+   8. DÉMARRAGE
+   ===================================================== */
+function renderAll(){ renderCompte(); renderDepenses(); renderSubs(); }
+$('monthSel').value=monthKey(new Date());
+$('tDate').value=fmtISO(new Date());
+fillTxCats(); fillSettings(); rollDates(); route();
+setInterval(renderAll,60*60*1000);
+</script>
+</body>
+</html>
